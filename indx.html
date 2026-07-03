@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal AI Chat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .chat-container { height: calc(100vh - 120px); }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900 flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="w-64 bg-gray-100 border-r border-gray-200 flex flex-col p-4">
+        <button onclick="createNewChat()" class="w-full bg-white border border-gray-300 rounded-lg p-2 mb-4 hover:bg-gray-50">+ New Chat</button>
+        <div id="historyList" class="flex-1 overflow-y-auto hide-scrollbar space-y-2"></div>
+        <button onclick="toggleSettings(true)" class="mt-auto text-sm text-gray-600 hover:text-black">Settings</button>
+    </aside>
+
+    <!-- Main Chat -->
+    <main class="flex-1 flex flex-col relative">
+        <div id="chatWindow" class="chat-container overflow-y-auto p-6 space-y-4">
+            <!-- Messages inject here -->
+        </div>
+        
+        <div class="p-4 bg-gray-50">
+            <div class="max-w-3xl mx-auto flex gap-2">
+                <input id="userInput" type="text" placeholder="Ask anything..." class="flex-1 p-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <button onclick="sendMessage()" class="bg-blue-600 text-white px-6 py-2 rounded-xl hover:bg-blue-700">Send</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
+        <div class="bg-white p-6 rounded-2xl w-96">
+            <h2 class="text-xl font-bold mb-4">API Configuration</h2>
+            <input id="apiKey" type="password" placeholder="OpenRouter API Key" class="w-full p-2 border rounded mb-2">
+            <input id="modelName" type="text" placeholder="Model (e.g., google/gemini-pro)" class="w-full p-2 border rounded mb-4">
+            <button onclick="saveSettings()" class="w-full bg-blue-600 text-white p-2 rounded">Save</button>
+        </div>
+    </div>
+
+    <script>
+        let chatHistory = JSON.parse(localStorage.getItem('chats')) || [{ id: Date.now(), title: 'New Chat', messages: [] }];
+        let currentChatId = chatHistory[0].id;
+
+        function toggleSettings(show) {
+            document.getElementById('settingsModal').classList.toggle('hidden', !show);
+        }
+
+        function saveSettings() {
+            localStorage.setItem('openRouterKey', document.getElementById('apiKey').value);
+            localStorage.setItem('modelName', document.getElementById('modelName').value);
+            toggleSettings(false);
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            list.innerHTML = chatHistory.map(c => `
+                <div onclick="switchChat(${c.id})" class="p-2 cursor-pointer hover:bg-gray-200 rounded ${c.id === currentChatId ? 'bg-gray-200' : ''}">
+                    ${c.title}
+                </div>
+            `).join('');
+        }
+
+        function renderMessages() {
+            const chat = chatHistory.find(c => c.id === currentChatId);
+            const container = document.getElementById('chatWindow');
+            container.innerHTML = chat.messages.map(m => `
+                <div class="${m.role === 'user' ? 'text-right' : 'text-left'}">
+                    <span class="inline-block p-3 rounded-lg ${m.role === 'user' ? 'bg-blue-100' : 'bg-white border'}">${m.content}</span>
+                </div>
+            `).join('');
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            if (!input.value.trim()) return;
+
+            const chat = chatHistory.find(c => c.id === currentChatId);
+            chat.messages.push({ role: 'user', content: input.value });
+            
+            const userMsg = input.value;
+            input.value = '';
+            renderMessages();
+
+            // Mock API Response for demonstration
+            chat.messages.push({ role: 'assistant', content: 'Simulated response for: ' + userMsg });
+            localStorage.setItem('chats', JSON.stringify(chatHistory));
+            renderMessages();
+        }
+
+        function createNewChat() {
+            const newChat = { id: Date.now(), title: 'New Chat', messages: [] };
+            chatHistory.unshift(newChat);
+            currentChatId = newChat.id;
+            renderHistory();
+            renderMessages();
+        }
+
+        function switchChat(id) {
+            currentChatId = id;
+            renderHistory();
+            renderMessages();
+        }
+
+        // Initialize
+        renderHistory();
+        renderMessages();
+    </script>
+</body>
+</html>
+
